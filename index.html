@@ -2,136 +2,478 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KAZAH GAME</title>
-
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#090817;color:white;font-family:Arial,sans-serif;padding:20px}
-h1{text-align:center;color:#b66cff;text-shadow:0 0 20px #a44cff}
-.card{background:#19152f;border:1px solid #7043ad;border-radius:18px;padding:20px;margin:15px auto;max-width:430px;text-align:center}
-.balance{font-size:35px;color:#44eaff;font-weight:bold}
-button{background:linear-gradient(90deg,#853cff,#d348ff);border:0;border-radius:12px;padding:13px 20px;color:white;font-weight:bold;font-size:16px;margin:7px;cursor:pointer}
-#orb{width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,#fff,#a44cff 35%,#25104f 75%);box-shadow:0 0 35px #a44cff;margin:20px auto;display:grid;place-items:center;font-size:55px;cursor:pointer}
-.item{background:#292044;padding:14px;border-radius:12px;margin:10px 0}
-small{color:#aaa}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>KAZAH GAME 3D</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #101827;
+      color: white;
+      font-family: Arial, sans-serif;
+      touch-action: none;
+    }
+    #game { position: fixed; inset: 0; }
+    #hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .panel {
+      background: #101827dd;
+      border: 1px solid #35e5ff88;
+      border-radius: 12px;
+      padding: 10px 13px;
+      box-shadow: 0 0 15px #00d9ff22;
+      font-size: 14px;
+    }
+    #balance { color: #ffe36b; font-weight: bold; }
+    #help {
+      position: fixed;
+      top: 78px;
+      left: 12px;
+      color: #d7eaff;
+      font-size: 12px;
+      background: #101827aa;
+      padding: 8px 10px;
+      border-radius: 9px;
+      pointer-events: none;
+    }
+    #controls {
+      position: fixed;
+      bottom: 24px;
+      left: 22px;
+      right: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+    }
+    #joystick {
+      width: 116px;
+      height: 116px;
+      border-radius: 50%;
+      background: #ffffff22;
+      border: 2px solid #ffffff77;
+      position: relative;
+      touch-action: none;
+    }
+    #stick {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      left: 32px;
+      top: 32px;
+      border-radius: 50%;
+      background: #35e5ffcc;
+      box-shadow: 0 0 15px #35e5ff;
+    }
+    #jump {
+      width: 76px;
+      height: 76px;
+      border: 2px solid #ffe36b;
+      border-radius: 50%;
+      background: #d99b18cc;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      touch-action: none;
+    }
+    #message {
+      position: fixed;
+      top: 45%;
+      width: 100%;
+      text-align: center;
+      color: #ffe36b;
+      font-size: 20px;
+      font-weight: bold;
+      text-shadow: 0 2px 8px black;
+      pointer-events: none;
+    }
+  </style>
 </head>
 <body>
+  <div id="game"></div>
 
-<h1>⚡ KAZAH GAME ⚡</h1>
+  <div id="hud">
+    <div class="panel">🏙️ KAZAH GAME</div>
+    <div class="panel">🪙 <span id="balance">0</span> KZH</div>
+  </div>
 
-<div class="card">
-<small>ТВОЙ БАЛАНС</small>
-<div class="balance" id="coins">0 KZH</div>
-<p>Уровень: <b id="level">1</b></p>
-<p>Доход: <b id="income">0</b> KZH/сек</p>
-</div>
+  <div id="help">WASD / стрелки — движение · Пробел — прыжок</div>
+  <div id="message">Собирай монеты!</div>
 
-<div class="card">
-<h2>Энергетическое ядро</h2>
-<div id="orb" onclick="tap()">⚡</div>
-<p>Нажимай и зарабатывай монеты!</p>
-<button onclick="daily()">🎁 Ежедневный бонус</button>
-</div>
+  <div id="controls">
+    <div id="joystick"><div id="stick"></div></div>
+    <button id="jump">ПРЫЖОК</button>
+  </div>
 
-<div class="card">
-<h2>🏭 Твоя база</h2>
-<div class="item">🔋 Энерго-дрон<br>+1 монета/сек<br><button onclick="buy(50,1)">Купить за 50</button></div>
-<div class="item">💠 Реактор<br>+5 монет/сек<br><button onclick="buy(250,5)">Купить за 250</button></div>
-<div class="item">🛰️ Орбитальный узел<br>+20 монет/сек<br><button onclick="buy(900,20)">Купить за 900</button></div>
-</div>
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
 
-<div class="card">
-<h2>🏆 Твои достижения</h2>
-<p>Нажатий: <b id="taps">0</b></p>
-<p>Куплено улучшений: <b id="upgrades">0</b></p>
-<p id="message">Начни свою историю!</p>
-</div>
+    const tg = window.TeleGRAM?.WebApp || window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor('#101827');
+      tg.setBackgroundColor('#101827');
+    }
 
-<script>
-const tg = window.Telegram?.WebApp;
+    const container = document.getElementById('game');
+    const balanceText = document.getElementById('balance');
+    const message = document.getElementById('message');
 
-if (tg) {
-  tg.ready();
-  tg.expand();
-  tg.setHeaderColor("#090817");
-  tg.setBackgroundColor("#090817");
-}
+    let balance = Number(localStorage.getItem('kazahBalance') || 0);
+    balanceText.textContent = balance;
 
-let data = {
-  coins:0,
-  level:1,
-  income:0,
-  taps:0,
-  upgrades:0,
-  daily:false
-};
+    function addCoins(amount) {
+      balance += amount;
+      balanceText.textContent = balance;
+      localStorage.setItem('kazahBalance', balance);
+    }
 
-try {
-  const saved = JSON.parse(localStorage.getItem("kazahSave") || "{}");
-  data = {...data,...saved};
-} catch(e) {}
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x91c9ed);
+    scene.fog = new THREE.Fog(0x91c9ed, 45, 145);
 
-function save(){
-  localStorage.setItem("kazahSave",JSON.stringify(data));
-  render();
-}
+    const camera = new THREE.PerspectiveCamera(
+      65, window.innerWidth / window.innerHeight, 0.1, 250
+    );
 
-function render(){
-  document.getElementById("coins").textContent=Math.floor(data.coins)+" KZH";
-  document.getElementById("level").textContent=data.level;
-  document.getElementById("income").textContent=data.income;
-  document.getElementById("taps").textContent=data.taps;
-  document.getElementById("upgrades").textContent=data.upgrades;
-}
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
 
-function tap(){
-  data.coins+=data.level;
-  data.taps++;
-  data.level=Math.floor(data.coins/500)+1;
-  document.getElementById("message").textContent="Отлично! Продолжай!";
-  save();
-}
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x526477, 2));
 
-function buy(cost,rate){
-  if(data.coins<cost){
-    alert("Недостаточно монет!");
-    return;
-  }
-  data.coins-=cost;
-  data.income+=rate;
-  data.upgrades++;
-  save();
-  alert("Улучшение куплено!");
-}
+    const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+    sun.position.set(35, 55, 20);
+    sun.castShadow = true;
+    scene.add(sun);
 
-function daily(){
-  const today=new Date().toISOString().slice(0,10);
-  const last=localStorage.getItem("kazahDaily");
+    // Земля
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(220, 220),
+      new THREE.MeshStandardMaterial({ color: 0x4b9560 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
 
-  if(last===today){
-    alert("Бонус уже получен сегодня!");
-    return;
-  }
+    // Дороги
+    function road(x, z, w, d) {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 0.08, d),
+        new THREE.MeshStandardMaterial({ color: 0x303743 })
+      );
+      mesh.position.set(x, 0.04, z);
+      scene.add(mesh);
+    }
 
-  localStorage.setItem("kazahDaily",today);
-  data.coins+=100;
-  save();
-  alert("+100 KZH!");
-}
+    road(0, 0, 220, 12);
+    road(0, 0, 12, 220);
+    road(0, 35, 220, 9);
+    road(35, 0, 9, 220);
+    road(0, -35, 220, 9);
+    road(-35, 0, 9, 220);
 
-setInterval(()=>{
-  data.coins+=data.income;
-  data.level=Math.floor(data.coins/500)+1;
-  save();
-},1000);
+    // Разметка дорог
+    const lineMaterial = new THREE.MeshBasicMaterial({ color: 0xf6d66b });
+    for (let i = -100; i <= 100; i += 12) {
+      for (const z of [0, 35, -35]) {
+        const line = new THREE.Mesh(
+          new THREE.BoxGeometry(4, 0.1, 0.22), lineMaterial
+        );
+        line.position.set(i, 0.1, z);
+        scene.add(line);
+      }
+      for (const x of [0, 35, -35]) {
+        const line = new THREE.Mesh(
+          new THREE.BoxGeometry(0.22, 0.1, 4), lineMaterial
+        );
+        line.position.set(x, 0.1, i);
+        scene.add(line);
+      }
+    }
 
-render();
-</script>
+    // Городские здания
+    const buildingColors = [
+      0x66849b, 0x8c9ca8, 0x596c86,
+      0xb0a18a, 0x617b70, 0x777d9b
+    ];
+
+    for (let x = -90; x <= 90; x += 18) {
+      for (let z = -90; z <= 90; z += 18) {
+        if (Math.abs(x) < 12 || Math.abs(z) < 12 ||
+            Math.abs(x - 35) < 10 || Math.abs(z - 35) < 10 ||
+            Math.abs(x + 35) < 10 || Math.abs(z + 35) < 10) continue;
+
+        const w = 9 + Math.random() * 4;
+        const h = 9 + Math.random() * 27;
+        const d = 9 + Math.random() * 4;
+
+        const building = new THREE.Mesh(
+          new THREE.BoxGeometry(w, h, d),
+          new THREE.MeshStandardMaterial({
+            color: buildingColors[Math.floor(Math.random() * buildingColors.length)]
+          })
+        );
+        building.position.set(x, h / 2, z);
+        building.castShadow = true;
+        building.receiveShadow = true;
+        scene.add(building);
+
+        // Светящиеся окна
+        const windowMaterial = new THREE.MeshBasicMaterial({ color: 0xffe6a1 });
+        for (let y = 3; y < h - 1; y += 3.5) {
+          for (let wx = -w / 2 + 1.5; wx < w / 2; wx += 2.5) {
+            const win = new THREE.Mesh(
+              new THREE.BoxGeometry(0.9, 1.2, 0.08),
+              windowMaterial
+            );
+            win.position.set(x + wx, y, z + d / 2 + 0.05);
+            scene.add(win);
+          }
+        }
+      }
+    }
+
+    // Персонаж
+    const player = new THREE.Group();
+    scene.add(player);
+
+    const body = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.48, 0.9, 4, 8),
+      new THREE.MeshStandardMaterial({ color: 0x14b8d4 })
+    );
+    body.position.y = 1.25;
+    body.castShadow = true;
+    player.add(body);
+
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.34, 16, 16),
+      new THREE.MeshStandardMaterial({ color: 0xf1bd91 })
+    );
+    head.position.y = 2.15;
+    head.castShadow = true;
+    player.add(head);
+
+    const legs = [];
+    for (const x of [-0.22, 0.22]) {
+      const leg = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.65, 0.25),
+        new THREE.MeshStandardMaterial({ color: 0x243b69 })
+      );
+      leg.position.set(x, 0.38, 0);
+      leg.castShadow = true;
+      player.add(leg);
+      legs.push(leg);
+    }
+
+    player.position.set(0, 0, 8);
+
+    // Монеты
+    const coins = [];
+    const coinMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffd52a,
+      metalness: 0.7,
+      roughness: 0.25,
+      emissive: 0x664400
+    });
+
+    for (let i = 0; i < 28; i++) {
+      const coin = new THREE.Mesh(
+        new THREE.TorusGeometry(0.55, 0.15, 8, 18),
+        coinMaterial
+      );
+      const spots = [
+        [-8, 0], [8, 0], [0, -8], [0, 8],
+        [-25, 0], [25, 0], [0, -25], [0, 25],
+        [-48, 0], [48, 0], [0, -48], [0, 48]
+      ];
+      const spot = spots[i % spots.length];
+      coin.position.set(
+        spot[0] + (Math.random() - 0.5) * 4,
+        1.2,
+        spot[1] + (Math.random() - 0.5) * 4
+      );
+      coin.userData.collected = false;
+      scene.add(coin);
+      coins.push(coin);
+    }
+
+    // Управление
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      keys[e.key.toLowerCase()] = true;
+      if (e.code === 'Space') jump();
+    });
+    window.addEventListener('keyup', e => {
+      keys[e.key.toLowerCase()] = false;
+    });
+
+    let joyX = 0, joyY = 0;
+    const joystick = document.getElementById('joystick');
+    const stick = document.getElementById('stick');
+    let joyPointer = null;
+
+    joystick.addEventListener('pointerdown', e => {
+      joyPointer = e.pointerId;
+      joystick.setPointerCapture(e.pointerId);
+      moveJoy(e);
+    });
+
+    joystick.addEventListener('pointermove', e => {
+      if (e.pointerId === joyPointer) moveJoy(e);
+    });
+
+    function moveJoy(e) {
+      const rect = joystick.getBoundingClientRect();
+      let dx = e.clientX - (rect.left + rect.width / 2);
+      let dy = e.clientY - (rect.top + rect.height / 2);
+      const max = 34;
+      const length = Math.hypot(dx, dy);
+      if (length > max) {
+        dx = dx / length * max;
+        dy = dy / length * max;
+      }
+      joyX = dx / max;
+      joyY = dy / max;
+      stick.style.transform = `translate(${dx}px, ${dy}px)`;
+    }
+
+    function stopJoy(e) {
+      if (e.pointerId === joyPointer) {
+        joyPointer = null;
+        joyX = 0;
+        joyY = 0;
+        stick.style.transform = 'translate(0, 0)';
+      }
+    }
+    joystick.addEventListener('pointerup', stopJoy);
+    joystick.addEventListener('pointercancel', stopJoy);
+
+    let verticalSpeed = 0;
+    let onGround = true;
+
+    function jump() {
+      if (onGround) {
+        verticalSpeed = 8;
+        onGround = false;
+      }
+    }
+
+    document.getElementById('jump').addEventListener('pointerdown', jump);
+
+    let angle = 0;
+    const clock = new THREE.Clock();
+    let messageTimer = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.04);
+
+      let forward = 0;
+      let sideways = 0;
+
+      if (keys['w'] || keys['arrowup']) forward += 1;
+      if (keys['s'] || keys['arrowdown']) forward -= 1;
+      if (keys['a'] || keys['arrowleft']) sideways -= 1;
+      if (keys['d'] || keys['arrowright']) sideways += 1;
+
+      forward += -joyY;
+      sideways += joyX;
+
+      const moving = Math.hypot(forward, sideways) > 0.12;
+
+      if (moving) {
+        const length = Math.hypot(forward, sideways);
+        forward /= length;
+        sideways /= length;
+
+        const moveX = sideways * Math.cos(angle) - forward * Math.sin(angle);
+        const moveZ = sideways * Math.sin(angle) + forward * Math.cos(angle);
+
+        player.position.x += moveX * 8 * dt;
+        player.position.z += moveZ * 8 * dt;
+        player.rotation.y = Math.atan2(moveX, moveZ);
+
+        legs[0].rotation.x = Math.sin(clock.elapsedTime * 10) * 0.65;
+        legs[1].rotation.x = -Math.sin(clock.elapsedTime * 10) * 0.65;
+      } else {
+        legs.forEach(leg => leg.rotation.x = 0);
+      }
+
+      // Прыжок
+      verticalSpeed -= 19 * dt;
+      player.position.y += verticalSpeed * dt;
+      if (player.position.y <= 0) {
+        player.position.y = 0;
+        verticalSpeed = 0;
+        onGround = true;
+      }
+
+      // Ограничение карты
+      player.position.x = THREE.MathUtils.clamp(player.position.x, -103, 103);
+      player.position.z = THREE.MathUtils.clamp(player.position.z, -103, 103);
+
+      // Камера от третьего лица
+      const cameraTarget = new THREE.Vector3(
+        player.position.x - Math.sin(angle) * 10,
+        player.position.y + 6,
+        player.position.z - Math.cos(angle) * 10
+      );
+      camera.position.lerp(cameraTarget, 1 - Math.pow(0.001, dt));
+      camera.lookAt(
+        player.position.x,
+        player.position.y + 1.4,
+        player.position.z
+      );
+
+      // Монеты
+      for (const coin of coins) {
+        if (coin.userData.collected) continue;
+        coin.rotation.y += dt * 2.5;
+        coin.position.y = 1.2 + Math.sin(clock.elapsedTime * 3 + coin.position.x) * 0.18;
+
+        if (coin.position.distanceTo(player.position.clone().add(
+          new THREE.Vector3(0, 1, 0)
+        )) < 1.5) {
+          coin.userData.collected = true;
+          scene.remove(coin);
+          addCoins(10);
+          message.textContent = '+10 KZH!';
+          messageTimer = 1.2;
+        }
+      }
+
+      if (messageTimer > 0) {
+        messageTimer -= dt;
+        if (messageTimer <= 0) message.textContent = 'Собирай монеты!';
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    camera.position.set(0, 6, 18);
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
 </body>
 </html>
 
