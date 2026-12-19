@@ -1,0 +1,81 @@
+index.html
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAZAH GAME</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090817;color:white;font-family:Arial,sans-serif;padding:20px}
+h1{text-align:center;color:#b66cff;text-shadow:0 0 20px #a44cff}
+.card{background:#19152f;border:1px solid #7043ad;border-radius:18px;padding:20px;margin:15px auto;max-width:430px;text-align:center}
+.balance{font-size:35px;color:#44eaff;font-weight:bold}
+button{background:linear-gradient(90deg,#853cff,#d348ff);border:0;border-radius:12px;padding:13px 20px;color:white;font-weight:bold;font-size:16px;margin:7px;cursor:pointer}
+#orb{width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,#fff,#a44cff 35%,#25104f 75%);box-shadow:0 0 35px #a44cff;margin:20px auto;display:grid;place-items:center;font-size:55px;cursor:pointer}
+.item{background:#292044;padding:14px;border-radius:12px;margin:10px 0}
+small{color:#aaa}
+</style>
+</head>
+<body>
+<h1>⚡ KAZAH GAME ⚡</h1>
+<div class="card">
+<small>ТВОЙ БАЛАНС</small>
+<div class="balance" id="coins">0 KZH</div>
+<p>Уровень: <b id="level">1</b></p>
+<p>Доход: <b id="income">0</b> KZH/сек</p>
+</div>
+<div class="card">
+<h2>Энергетическое ядро</h2>
+<div id="orb" onclick="tap()">⚡</div>
+<p>Нажимай и зарабатывай монеты!</p>
+<button onclick="daily()">🎁 Ежедневный бонус</button>
+</div>
+<div class="card">
+<h2>🏭 Твоя база</h2>
+<div class="item">🔋 Энерго-дрон<br>+1 монета/сек<br><button onclick="buy(50,1)">Купить за 50</button></div>
+<div class="item">💠 Реактор<br>+5 монет/сек<br><button onclick="buy(250,5)">Купить за 250</button></div>
+<div class="item">🛰️ Орбитальный узел<br>+20 монет/сек<br><button onclick="buy(900,20)">Купить за 900</button></div>
+</div>
+<div class="card">
+<h2>🏆 Твои достижения</h2>
+<p>Нажатий: <b id="taps">0</b></p>
+<p>Куплено улучшений: <b id="upgrades">0</b></p>
+<p id="message">Начни свою историю!</p>
+</div>
+<script>
+let data={coins:0,level:1,income:0,taps:0,upgrades:0,daily:false};
+try{data={...data,...JSON.parse(localStorage.getItem("kazahSave")||"{}")}}catch(e){}
+function save(){localStorage.setItem("kazahSave",JSON.stringify(data));render()}
+function render(){
+document.getElementById("coins").textContent=Math.floor(data.coins)+" KZH";
+document.getElementById("level").textContent=data.level;
+document.getElementById("income").textContent=data.income;
+document.getElementById("taps").textContent=data.taps;
+document.getElementById("upgrades").textContent=data.upgrades;
+}
+function tap(){
+data.coins+=data.level;data.taps++;
+data.level=Math.floor(data.coins/500)+1;
+document.getElementById("message").textContent="Отлично! Продолжай!";
+save();
+}
+function buy(cost,rate){
+if(data.coins<cost){alert("Недостаточно монет!");return}
+data.coins-=cost;data.income+=rate;data.upgrades++;
+save();alert("Улучшение куплено!");
+}
+function daily(){
+if(data.daily){alert("Бонус уже получен!");return}
+data.daily=true;data.coins+=100;save();alert("+100 KZH!");
+}
+setInterval(()=>{
+data.coins+=data.income;
+data.level=Math.floor(data.coins/500)+1;
+save();
+},1000);
+render();
+</script>
+</body>
+</html>
